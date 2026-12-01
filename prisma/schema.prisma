@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Restaurante {
+  id                  Int            @id @default(autoincrement())
+  nome                String
+  descricao           String         @default("")
+  endereco            String         @default("")
+  aberto              Boolean        @default(true)
+  taxaEntregaCentavos Int            @default(0)
+  entregaMinutos      String?
+  distancia           String?
+  nota                Float?
+  totalAvaliacoes     Int?
+  destaque            String?
+  imagem              String?
+  itens               ItemCardapio[]
+}
+
+model ItemCardapio {
+  id            Int         @id @default(autoincrement())
+  restauranteId Int
+  restaurante   Restaurante @relation(fields: [restauranteId], references: [id], onDelete: Restrict)
+  nome          String
+  descricao     String      @default("")
+  categoria     String
+  precoCentavos Int
+  disponivel    Boolean     @default(true)
+  imagem        String?
+
+  @@index([restauranteId])
+}
+
+model Cliente {
+  id        Int        @id @default(autoincrement())
+  nome      String
+  email     String     @unique
+  telefone  String
+  enderecos Endereco[]
+}
+
+model Endereco {
+  id        Int     @id @default(autoincrement())
+  clienteId Int
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  rua       String
+  numero    String
+  bairro    String
+  cidade    String
+  uf        String
+
+  @@index([clienteId])
+}

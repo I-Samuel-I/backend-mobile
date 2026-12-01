@@ -1,0 +1,7 @@
+Use case: photorealistic-natural
+Asset type: square mock profile avatar for a mobile restaurant app.
+Primary request: natural portrait of an entirely fictional Brazilian adult man around 28 years old, short dark brown hair, short beard, warm natural smile, olive or beige T-shirt.
+Scene/backdrop: softly blurred outdoor cafe with green plants.
+Composition/framing: centered head and shoulders, face fully visible and comfortably inside a central circular crop.
+Lighting/mood: soft daylight, friendly and candid, realistic skin texture.
+Constraints: new fictional person, no reference identity, no text, no logo, no watermark. Square image with opaque background.

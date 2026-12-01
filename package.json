@@ -1,0 +1,48 @@
+{
+  "name": "comeai-web",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "prisma generate && next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "check": "npm run lint && npm run typecheck",
+    "test": "node --test --test-concurrency=1 tests/api.test.mjs tests/crud.test.mjs tests/clientes.test.mjs",
+    "test:api": "node --test tests/api.test.mjs",
+    "test:crud": "node --test tests/crud.test.mjs",
+    "test:clientes": "node --test tests/clientes.test.mjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "prisma generate && prisma db seed",
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "db:studio": "prisma studio",
+    "db:up": "docker compose --env-file .env.local up -d --wait db",
+    "db:down": "docker compose --env-file .env.local down"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "17.4.2",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.4.6",
+    "prisma": "7.10.1",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.0"
+  }
+}
