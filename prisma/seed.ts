@@ -1,4 +1,4 @@
-import "../src/server/config/load-env";
+import "../src/lib/ambiente";
 import { createPrismaClient } from "../src/lib/prisma";
 
 const prisma = createPrismaClient();

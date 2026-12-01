@@ -16,15 +16,6 @@ before(async () => {
   assert.ok(burgerId, "Execute o seed para cadastrar o Burger Real.");
 });
 
-test("API está disponível e informa a fonte dos dados", async () => {
-  const response = await get("/api/health");
-  assert.equal(response.status, 200);
-  const { data } = await response.json();
-  assert.equal(data.status, "ok");
-  assert.ok(["mock", "database"].includes(data.dataSource));
-  assert.equal(response.headers.get("cache-control"), "no-store");
-});
-
 test("catálogo mantém os quatro restaurantes do mobile", async () => {
   const response = await get("/api/restaurantes");
   assert.equal(response.status, 200);
@@ -33,8 +24,8 @@ test("catálogo mantém os quatro restaurantes do mobile", async () => {
   assert.equal(data.find((item) => item.id === pizzaId).nome, "Pizzaria do Zé");
 });
 
-test("rotas antigas em inglês foram removidas", async () => {
-  for (const path of ["/api/restaurants", `/api/restaurants/${pizzaId}`, `/api/restaurants/${pizzaId}/menu`]) {
+test("rotas de frontend, demonstração e APIs antigas foram removidas", async () => {
+  for (const path of ["/", "/home", "/login", "/perfil", "/register", "/restaurante", "/api/auth/login", "/api/health", "/api/demo/profile", "/api/restaurants", `/api/restaurants/${pizzaId}/menu`]) {
     const response = await get(path);
     assert.equal(response.status, 404, path);
     await response.arrayBuffer();
@@ -63,36 +54,4 @@ test("ID inexistente retorna 404 e ID inválido retorna 400", async () => {
   const invalido = await get("/api/restaurantes/inexistente/itens");
   assert.equal(invalido.status, 400);
   assert.equal((await invalido.json()).erro, "ID de restaurante inválido.");
-});
-
-test("endpoint de demonstração foi removido", async () => {
-  const response = await get("/api/demo/profile");
-  assert.equal(response.status, 404);
-  await response.arrayBuffer();
-});
-
-test("login valida JSON e credenciais antes da integração", async () => {
-  const post = (body) => fetch(new URL("/api/auth/login", base), {
-    method: "POST", headers: { "Content-Type": "application/json" }, body,
-  });
-  const invalidJson = await post("{");
-  assert.equal(invalidJson.status, 400);
-  assert.equal((await invalidJson.json()).error.code, "INVALID_JSON");
-  const invalidInput = await post(JSON.stringify({ email: "invalido", password: "" }));
-  assert.equal(invalidInput.status, 400);
-  assert.equal((await invalidInput.json()).error.code, "VALIDATION_ERROR");
-  const valid = await post(JSON.stringify({ email: "teste@exemplo.com", password: "senha-teste" }));
-  assert.equal(valid.status, 501);
-  assert.equal((await valid.json()).error.code, "AUTH_NOT_CONFIGURED");
-  assert.equal(valid.headers.get("set-cookie"), null);
-});
-
-test("telas principais e imagens estão disponíveis", async () => {
-  for (const path of ["/", "/login", "/home", "/perfil", "/register", "/restaurante", `/restaurante/${burgerId}`, "/assets/LogoSemBG.png", "/assets/pizzaria/calabresa.png"]) {
-    const response = await get(path);
-    assert.equal(response.status, 200, path);
-    await response.arrayBuffer();
-  }
-  const missing = await get("/restaurante/inexistente");
-  assert.equal(missing.status, 404);
 });

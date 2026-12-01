@@ -91,7 +91,7 @@ test("oito endpoints do colega com PostgreSQL real", async (t) => {
     assert.equal(body.disponivel, false);
   });
 
-  await t.test("a interface Next lê as alterações do mesmo banco", async () => {
+  await t.test("a consulta retorna as alterações e a disponibilidade do item", async () => {
     const response = await request(`/${restaurantId}/itens`);
     assert.equal(response.status, 200);
     const { restaurante, itens } = await response.json();
@@ -100,12 +100,6 @@ test("oito endpoints do colega com PostgreSQL real", async (t) => {
     assert.equal(itens[0].precoCentavos, 1599);
     assert.equal(itens[0].disponivel, false);
     assert.equal(itens[0].categoria, "Categoria do colega");
-    const page = await fetch(new URL(`/restaurante/${restaurantId}`, base));
-    assert.equal(page.status, 200);
-    const html = await page.text();
-    assert.ok(html.includes("Indisponível"));
-    assert.ok(html.includes("Fechado"));
-    assert.ok(html.includes("Categoria do colega"));
   });
 
   await t.test("preços negativos ou fracionários e campos desconhecidos retornam 400", async () => {

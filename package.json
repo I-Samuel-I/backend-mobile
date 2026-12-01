@@ -1,5 +1,5 @@
 {
-  "name": "comeai-web",
+  "name": "backend-mobile",
   "version": "1.0.0",
   "private": true,
   "engines": { "node": ">=24" },
@@ -14,6 +14,7 @@
     "test:api": "node --test tests/api.test.mjs",
     "test:crud": "node --test tests/crud.test.mjs",
     "test:clientes": "node --test tests/clientes.test.mjs",
+    "test:postman": "newman run postman/ComeAi.postman_collection.json",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
@@ -31,7 +32,6 @@
     "pg": "8.23.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "server-only": "^0.0.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -41,6 +41,7 @@
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.4.6",
+    "newman": "6.2.3",
     "prisma": "7.10.1",
     "tsx": "^4.0.0",
     "typescript": "^5.9.0"

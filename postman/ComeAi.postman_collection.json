@@ -1,0 +1,651 @@
+{
+  "info": {
+    "name": "ComeAí - 16 operações CRUD",
+    "description": "API Next.js, Prisma 7 e PostgreSQL 17. Execute as 16 requisições em ordem no Postman ou no Collection Runner. Cadastros armazenam os IDs automaticamente. As exclusões usam esses IDs e removem os registros criados para a apresentação. Altere baseUrl para trocar o endereço da API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "restauranteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clienteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "enderecoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailCliente",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Restaurantes e itens do cardápio",
+      "item": [
+        {
+          "name": "01 - Listar restaurantes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Resposta é uma lista\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/restaurantes",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "02 - Cadastrar restaurante",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"restauranteId\", \"\");",
+                  "pm.collectionVariables.set(\"itemId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const registro = pm.response.json();",
+                  "  pm.test(\"ID numérico retornado\", function () { pm.expect(registro.id).to.be.a(\"number\"); });",
+                  "  pm.collectionVariables.set(\"restauranteId\", registro.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Restaurante da apresentação\",\n  \"descricao\": \"Cadastro temporário para demonstrar o CRUD\",\n  \"endereco\": \"Rua Exemplo, 123\",\n  \"aberto\": true,\n  \"taxaEntregaCentavos\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/restaurantes",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "03 - Atualizar restaurante",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Taxa atualizada\", function () { pm.expect(pm.response.json().taxaEntregaCentavos).to.equal(700); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Restaurante atualizado\",\n  \"taxaEntregaCentavos\": 700\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "04 - Cadastrar item",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const registro = pm.response.json();",
+                  "  pm.test(\"ID numérico retornado\", function () { pm.expect(registro.id).to.be.a(\"number\"); });",
+                  "  pm.collectionVariables.set(\"itemId\", registro.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pizza de apresentação\",\n  \"descricao\": \"Molho, mussarela e calabresa\",\n  \"categoria\": \"Pizzas tradicionais\",\n  \"precoCentavos\": 3890,\n  \"disponivel\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}/itens",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "05 - Consultar restaurante e cardápio",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Restaurante e itens retornados\", function () { const dados = pm.response.json(); pm.expect(dados.restaurante.id).to.equal(Number(pm.collectionVariables.get(\"restauranteId\"))); pm.expect(dados.itens.some(function (item) { return item.id === Number(pm.collectionVariables.get(\"itemId\")); })).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}/itens",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "06 - Atualizar item",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");",
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"itemId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche itemId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Preço e disponibilidade atualizados\", function () { const dados = pm.response.json(); pm.expect(dados.precoCentavos).to.equal(4200); pm.expect(dados.disponivel).to.equal(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precoCentavos\": 4200,\n  \"disponivel\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}/itens/{{itemId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "07 - Excluir item",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");",
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"itemId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche itemId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) pm.collectionVariables.set(\"itemId\", \"\");",
+                  "pm.test(\"Exclusão sem corpo\", function () { pm.expect(pm.response.text()).to.equal(\"\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}/itens/{{itemId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "08 - Excluir restaurante vazio",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"restauranteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche restauranteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) pm.collectionVariables.set(\"restauranteId\", \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/restaurantes/{{restauranteId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Clientes e endereços de entrega",
+      "item": [
+        {
+          "name": "09 - Cadastrar cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"clienteId\", \"\");",
+                  "pm.collectionVariables.set(\"enderecoId\", \"\");",
+                  "pm.collectionVariables.set(\"emailCliente\", \"apresentacao-\" + Date.now() + \"-\" + Math.random().toString(36).slice(2, 10) + \"@exemplo.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const registro = pm.response.json();",
+                  "  pm.test(\"ID numérico retornado\", function () { pm.expect(registro.id).to.be.a(\"number\"); });",
+                  "  pm.collectionVariables.set(\"clienteId\", registro.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cliente da apresentação\",\n  \"email\": \"{{emailCliente}}\",\n  \"telefone\": \"83998765432\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/clientes",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "10 - Listar clientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Resposta é uma lista\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "11 - Atualizar cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Telefone atualizado\", function () { pm.expect(pm.response.json().telefone).to.equal(\"83999998888\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cliente atualizado\",\n  \"telefone\": \"83999998888\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/clientes/{{clienteId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "12 - Cadastrar endereço",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const registro = pm.response.json();",
+                  "  pm.test(\"ID numérico retornado\", function () { pm.expect(registro.id).to.be.a(\"number\"); });",
+                  "  pm.collectionVariables.set(\"enderecoId\", registro.id);",
+                  "}",
+                  "pm.test(\"UF normalizada\", function () { pm.expect(pm.response.json().uf).to.equal(\"PB\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rua\": \"Rua das Flores\",\n  \"numero\": \"123\",\n  \"bairro\": \"Centro\",\n  \"cidade\": \"Patos\",\n  \"uf\": \"pb\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/clientes/{{clienteId}}/enderecos",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "13 - Consultar cliente e endereços",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Cliente e endereços retornados\", function () { const dados = pm.response.json(); pm.expect(dados.cliente.id).to.equal(Number(pm.collectionVariables.get(\"clienteId\"))); pm.expect(dados.enderecos.some(function (endereco) { return endereco.id === Number(pm.collectionVariables.get(\"enderecoId\")); })).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}/enderecos",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "14 - Atualizar endereço",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");",
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"enderecoId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche enderecoId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Número atualizado\", function () { pm.expect(pm.response.json().numero).to.equal(\"456\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": \"456\",\n  \"bairro\": \"Bairro atualizado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/clientes/{{clienteId}}/enderecos/{{enderecoId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "15 - Excluir endereço",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");",
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"enderecoId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche enderecoId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) pm.collectionVariables.set(\"enderecoId\", \"\");",
+                  "pm.test(\"Exclusão sem corpo\", function () { pm.expect(pm.response.text()).to.equal(\"\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}/enderecos/{{enderecoId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        },
+        {
+          "name": "16 - Excluir cliente sem endereços",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"clienteId\") || \"\"))) throw new Error(\"Execute o cadastro que preenche clienteId antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 204\", function () { pm.response.to.have.status(204); });",
+                  "if (pm.response.code === 204) pm.collectionVariables.set(\"clienteId\", \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clientes/{{clienteId}}",
+            "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        }
+      ]
+    }
+  ]
+}
