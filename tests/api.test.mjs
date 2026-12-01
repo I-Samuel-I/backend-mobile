@@ -65,12 +65,10 @@ test("ID inexistente retorna 404 e ID inválido retorna 400", async () => {
   assert.equal((await invalido.json()).erro, "ID de restaurante inválido.");
 });
 
-test("perfil de exemplo é identificado como demonstração", async () => {
+test("endpoint de demonstração foi removido", async () => {
   const response = await get("/api/demo/profile");
-  assert.equal(response.status, 200);
-  const { data } = await response.json();
-  assert.equal(data.demo, true);
-  assert.equal(data.profile.name, "João Victor Silva");
+  assert.equal(response.status, 404);
+  await response.arrayBuffer();
 });
 
 test("login valida JSON e credenciais antes da integração", async () => {
