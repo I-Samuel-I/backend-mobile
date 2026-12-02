@@ -3,7 +3,7 @@ import { jsonResponse } from "./cors";
 import { formatarRespostaRastreamento, MAPA_ETAPAS, type AtualizacaoRastreamento, type EtapaRastreamento, type PedidoDetalhado } from "./regrasPedido";
 import type { Prisma } from "@/generated/prisma/client";
 
-// Aceita id numérico ou numero_pedido (ex: "8492" ou "#8492")
+// Dá para buscar pelo id do banco ou pelo número do pedido, como #8492.
 export async function buscarPedidoPorIdentificador(identificador: string | number): Promise<PedidoDetalhado | null> {
   const idNumerico = Number(identificador);
   const includeRelacoes = {
@@ -17,6 +17,7 @@ export async function buscarPedidoPorIdentificador(identificador: string | numbe
     },
   } as const satisfies Prisma.PedidoInclude;
 
+  // Se veio um número inteiro válido, tento primeiro pelo id do banco.
   if (Number.isInteger(idNumerico) && idNumerico > 0 && idNumerico <= 2_147_483_647) {
     const porId = await getPrisma().pedido.findUnique({
       where: { id: idNumerico },
@@ -25,6 +26,7 @@ export async function buscarPedidoPorIdentificador(identificador: string | numbe
     if (porId) return porId;
   }
 
+  // Se não achei pelo id, procuro pelo número do pedido com o # na frente.
   const numeroFormatado = String(identificador).startsWith("#")
     ? String(identificador)
     : `#${identificador}`;
@@ -46,6 +48,7 @@ export async function handleGetRastreamento(pedidoId: string | number) {
       );
     }
 
+    // A função junta etapas, itens e eventos no formato da resposta da API.
     return jsonResponse(formatarRespostaRastreamento(pedido), 200);
   } catch (error) {
     console.error("Erro ao consultar rastreamento:", error);
@@ -71,6 +74,7 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
       );
     }
 
+    // Pedido cancelado não pode continuar recebendo atualização de entrega.
     if (pedido.status === "cancelado") {
       return jsonResponse(
         { erro: "Não é possível atualizar o rastreamento de um pedido cancelado." },
@@ -103,6 +107,7 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
       );
     }
 
+    // Monto as alterações antes de salvar, para validar tudo primeiro.
     const dadosRastreamento: AtualizacaoRastreamento = {};
     let novoStatusParaEvento: EtapaRastreamento | null = null;
 
@@ -128,6 +133,7 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
         );
       }
 
+      // A entrega pode avançar de etapa, mas não pode voltar para uma anterior.
       if (etapaAtual && novaEtapa.ordem < etapaAtual.ordem) {
         return jsonResponse(
           {
@@ -137,6 +143,7 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
         );
       }
 
+      // Se o status mudou, ajusto o progresso e uso os textos padrão quando não vierem no JSON.
       if (novaEtapa.status !== pedido.rastreamento.status_atual) {
         dadosRastreamento.status_atual = novaEtapa.status;
         dadosRastreamento.status_label = novaEtapa.label;
@@ -157,6 +164,7 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
       }
     }
 
+    // Também posso mudar só esses detalhes da entrega, sem trocar o status.
     if (localizacao_texto !== undefined) {
       dadosRastreamento.localizacao_texto = String(localizacao_texto).trim();
     }
@@ -174,12 +182,14 @@ export async function handlePatchRastreamento(request: Request, pedidoId: string
     }
 
     const rastreamentoId = pedido.rastreamento.id;
+    // Salvo as mudanças juntas para o pedido e o rastreamento ficarem com o mesmo status.
     await getPrisma().$transaction(async (tx) => {
       await tx.rastreamento.update({
         where: { id: rastreamentoId },
         data: dadosRastreamento,
       });
 
+      // Só registro um novo evento quando houve mudança de etapa.
       if (novoStatusParaEvento) {
         await tx.pedido.update({
           where: { id: pedido.id },

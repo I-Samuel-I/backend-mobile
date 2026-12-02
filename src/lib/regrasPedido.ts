@@ -21,7 +21,7 @@ export const FORMAS_PAGAMENTO_VALIDAS = ["pix", "cartao", "entrega"];
 
 export const TAXA_ENTREGA_PADRAO = 5.0;
 
-// Referência temporária de preços até integração com a API de cardápio
+// Por enquanto, o pedido usa os preços dessa lista em reais, sem consultar o CRUD de itens.
 const CATALOGO_REFERENCIA: Record<string, { nome: string; preco: number }> = {
   calabresa: { nome: "Pizza de Calabresa", preco: 44.9 },
   "1": { nome: "Pizza de Calabresa", preco: 44.9 },
@@ -35,6 +35,7 @@ const CATALOGO_REFERENCIA: Record<string, { nome: string; preco: number }> = {
   "5": { nome: "Guaraná Lata 350ml", preco: 6.0 },
 };
 
+// O valor de cada cupom é um desconto fixo em reais, não uma porcentagem.
 const CUPONS_VALIDOS: Record<string, number> = {
   COMEAI5: 5.0,
   PRIMEIRACOMPRA: 6.0,
@@ -52,6 +53,7 @@ const RESTAURANTES_REFERENCIA: Record<string, string> = {
   "4": "Tacos do Santiago",
 };
 
+// A ordem das etapas ajuda a impedir que o pedido volte para um status anterior.
 export const ETAPAS_RASTREAMENTO: EtapaRastreamento[] = [
   {
     status: "confirmado",
@@ -95,11 +97,13 @@ export const ETAPAS_RASTREAMENTO: EtapaRastreamento[] = [
   },
 ];
 
+// Assim consigo achar a etapa pelo nome do status, como MAPA_ETAPAS.preparando.
 export const MAPA_ETAPAS: Record<string, EtapaRastreamento> = Object.fromEntries(
   ETAPAS_RASTREAMENTO.map((etapa) => [etapa.status, etapa])
 );
 
 export function arredondarMoeda(valor: number) {
+  // Deixo o resultado com até duas casas decimais para os cálculos em reais.
   return Math.round(valor * 100) / 100;
 }
 
@@ -111,6 +115,7 @@ export function resolverItemCardapio(itemCardapioId: unknown) {
     return encontrado;
   }
 
+  // Se o item não estiver na lista, essa regra usa o nome genérico e o preço de 30 reais.
   return {
     nome: `Item #${itemCardapioId}`,
     preco: 30.0,
@@ -118,10 +123,12 @@ export function resolverItemCardapio(itemCardapioId: unknown) {
 }
 
 export function calcularDescontoCupom(cupomCodigo: unknown) {
+  // O cupom é opcional. Não enviar um código deixa o desconto em zero.
   if (!cupomCodigo || String(cupomCodigo).trim() === "") {
     return { valido: true, codigo: null, desconto: 0 };
   }
 
+  // Removo espaços das pontas e comparo o código em letras maiúsculas.
   const codigoNormalizado = String(cupomCodigo).trim().toUpperCase();
   const valorDesconto = CUPONS_VALIDOS[codigoNormalizado];
 
@@ -155,10 +162,12 @@ export function gerarNumeroPedido() {
 }
 
 export function gerarPrevisaoEntrega() {
+  // A previsão inicial fica entre 30 e 45 minutos a partir de agora.
   const agora = new Date();
   const inicio = new Date(agora.getTime() + 30 * 60 * 1000);
   const fim = new Date(agora.getTime() + 45 * 60 * 1000);
 
+  // Uso o horário de Fortaleza para a resposta não depender do fuso do servidor.
   const formatarHora = (data: Date) => new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(data);
@@ -171,6 +180,7 @@ export function formatarRespostaRastreamento(pedido: PedidoDetalhado) {
   const eventos = rastreamento?.eventos || [];
   const etapaAtual = MAPA_ETAPAS[rastreamento?.status_atual ?? ""] || ETAPAS_RASTREAMENTO[0];
 
+  // Guardo o primeiro horário registrado para cada status no histórico.
   const horarioPorStatus: Record<string, Date> = {};
   for (const ev of eventos) {
     if (!horarioPorStatus[ev.status]) {
@@ -178,6 +188,7 @@ export function formatarRespostaRastreamento(pedido: PedidoDetalhado) {
     }
   }
 
+  // Marco quais etapas já passaram e qual é a atual para montar o JSON do rastreamento.
   const etapas = ETAPAS_RASTREAMENTO.map((etapa) => {
     const cancelado = pedido.status === "cancelado";
     const concluida = !cancelado && etapa.ordem < etapaAtual.ordem;

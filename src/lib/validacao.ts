@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+// Reaproveito essas regras nos campos de preço em centavos e quantidade de avaliações.
 const valorInteiro = z.number().int().min(0).max(2_147_483_647);
 const textoOpcional = z.string().trim().max(100).nullable().optional();
 
+// Cada schema define os campos aceitos no cadastro. strictObject rejeita campos extras.
 export const restauranteSchema = z.strictObject({
   nome: z.string().trim().min(1).max(120),
   descricao: z.string().trim().max(500).optional(),
@@ -41,8 +43,10 @@ export const enderecoSchema = z.strictObject({
   uf: z.string().trim().length(2).toUpperCase(),
 });
 
+// Evito aceitar um PATCH com o objeto vazio, sem nada para atualizar.
 const temCampos = (dados: object) => Object.keys(dados).length > 0;
 
+// partial deixa os campos opcionais; refine exige que pelo menos um seja enviado.
 export const atualizacaoRestauranteSchema = restauranteSchema.partial().refine(temCampos, "Informe ao menos um campo.");
 export const atualizacaoItemSchema = itemSchema.partial().refine(temCampos, "Informe ao menos um campo.");
 

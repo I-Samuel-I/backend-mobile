@@ -15,19 +15,23 @@ import {
 } from "@/lib/regrasPedido";
 
 export async function OPTIONS() {
+  // O navegador pode perguntar quais métodos essa rota aceita antes de chamar a API.
   return optionsResponse();
 }
 
 export async function GET(request: Request) {
   try {
+    // Esses filtros vêm depois do ? na URL, como ?status=confirmado.
     const { searchParams } = new URL(request.url);
     const statusFiltro = searchParams.get("status");
     const clienteFiltro = searchParams.get("cliente_id");
 
+    // Só adiciono na busca os filtros que foram informados.
     const where: Prisma.PedidoWhereInput = {};
     if (statusFiltro) where.status = statusFiltro;
     if (clienteFiltro) where.cliente_id = String(clienteFiltro);
 
+    // Trago os pedidos mais recentes primeiro, junto com itens e histórico da entrega.
     const pedidos = await getPrisma().pedido.findMany({
       where,
       orderBy: { criado_em: "desc" },
@@ -59,6 +63,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    // O corpo precisa ser um objeto, porque vou pegar os campos pelo nome.
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse({ erro: "Envie um objeto JSON válido." }, 400);
     }
@@ -74,6 +79,7 @@ export async function POST(request: Request) {
       cidade,
     } = body;
 
+    // Esses três campos são obrigatórios para identificar os dados do pedido.
     if (!cliente_id || !restaurante_id || !endereco_id) {
       return jsonResponse(
         {
@@ -83,6 +89,7 @@ export async function POST(request: Request) {
       );
     }
 
+    // Aceito só as formas de pagamento que estão definidas nas regras.
     if (!forma_pagamento || !FORMAS_PAGAMENTO_VALIDAS.includes(String(forma_pagamento).toLowerCase())) {
       return jsonResponse(
         {
@@ -102,6 +109,7 @@ export async function POST(request: Request) {
     const itensProcessados = [];
     let subtotalCalculado = 0;
 
+    // Confiro cada item e somo os valores para montar o subtotal do pedido.
     for (let i = 0; i < itens.length; i++) {
       const item = itens[i];
       if (!item || item.item_cardapio_id === undefined || item.item_cardapio_id === null || String(item.item_cardapio_id).trim() === "") {
@@ -111,6 +119,7 @@ export async function POST(request: Request) {
         );
       }
 
+      // A quantidade precisa ser inteira, positiva e caber no campo do banco.
       const quantidade = Number(item.quantidade);
       if (!Number.isInteger(quantidade) || quantidade <= 0 || quantidade > 2_147_483_647) {
         return jsonResponse(
@@ -119,6 +128,7 @@ export async function POST(request: Request) {
         );
       }
 
+      // O preço vem do catálogo de referência em regrasPedido, não do JSON recebido.
       const dadosServidor = resolverItemCardapio(item.item_cardapio_id);
       const subtotalItem = arredondarMoeda(dadosServidor.preco * quantidade);
       subtotalCalculado = arredondarMoeda(subtotalCalculado + subtotalItem);
@@ -133,17 +143,20 @@ export async function POST(request: Request) {
       });
     }
 
+    // Sem cupom o desconto é zero; se o código for inválido, paro o cadastro.
     const resultadoCupom = calcularDescontoCupom(cupom_codigo);
     if (!resultadoCupom.valido) {
       return jsonResponse({ erro: resultadoCupom.erro }, 400);
     }
 
+    // Aqui os valores são em reais: subtotal + entrega - desconto, sem ficar negativo.
     const taxaEntrega = TAXA_ENTREGA_PADRAO;
     const desconto = resultadoCupom.desconto;
     const totalCalculado = arredondarMoeda(
       Math.max(0, subtotalCalculado + taxaEntrega - desconto)
     );
 
+    // Se o número sorteado já existir, tento gerar outro antes de salvar.
     let numeroPedido = gerarNumeroPedido();
     for (let tentativa = 0; tentativa < 5; tentativa++) {
       const jaExiste = await getPrisma().pedido.findUnique({
@@ -158,6 +171,7 @@ export async function POST(request: Request) {
     const etapaInicial = MAPA_ETAPAS.confirmado;
     const nomeRestaurante = resolverNomeRestaurante(restaurante_id);
 
+    // Crio o pedido, os itens e o primeiro registro de rastreamento juntos no banco.
     const pedidoCriado = await getPrisma().pedido.create({
       data: {
         numero_pedido: numeroPedido,
@@ -214,6 +228,7 @@ export async function POST(request: Request) {
 
     return jsonResponse(pedidoCriado, 201);
   } catch (error) {
+    // JSON mal escrito é erro da requisição, então devolvo 400 em vez de 500.
     if (error instanceof SyntaxError) {
       return jsonResponse({ erro: "Corpo da requisição JSON inválido." }, 400);
     }

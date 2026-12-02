@@ -10,12 +10,14 @@ import {
 } from "@/lib/regrasPedido";
 
 export async function OPTIONS() {
+  // Respondo à consulta do navegador sobre os métodos permitidos nessa rota.
   return optionsResponse();
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
+    // A função procura pelo id do banco ou pelo número do pedido.
     const pedido = await buscarPedidoPorIdentificador(id);
 
     if (!pedido) {
@@ -42,6 +44,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return jsonResponse({ erro: "Pedido não encontrado." }, 404);
     }
 
+    // Essa rota permite mudar o status e a forma de pagamento.
     const { status, forma_pagamento } = body;
 
     if (status === undefined && forma_pagamento === undefined) {
@@ -51,6 +54,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       );
     }
 
+    // Depois de cancelar ou entregar, não aceito mais alterações por essa rota.
     if (pedido.status === "cancelado") {
       return jsonResponse(
         { erro: "Este pedido já está cancelado e não pode ser alterado." },
@@ -65,6 +69,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       );
     }
 
+    // Primeiro preparo as mudanças; só salvo depois de conferir todas as regras.
     const dadosPedido: AtualizacaoPedido = {};
     let dadosRastreamento: AtualizacaoRastreamento | null = null;
     let eventoNovo: EventoRastreamento | null = null;
@@ -79,6 +84,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           400
         );
       }
+      // Só pode trocar o pagamento antes de o pedido começar a ser preparado.
       if (pedido.status !== "confirmado") {
         return jsonResponse(
           {
@@ -94,6 +100,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const statusNormalizado = String(status).trim().toLowerCase();
 
       if (statusNormalizado === "cancelado") {
+        // Se já saiu para entrega, não deixo cancelar.
         if (pedido.status === "em_rota") {
           return jsonResponse(
             {
@@ -118,6 +125,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           descricao: "Pedido cancelado",
         };
       } else {
+        // Procuro o status entre as etapas que a API aceita.
         const novaEtapa = Object.hasOwn(MAPA_ETAPAS, statusNormalizado) ? MAPA_ETAPAS[statusNormalizado] : undefined;
         if (!novaEtapa) {
           return jsonResponse(
@@ -128,6 +136,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           );
         }
 
+        // Comparo a ordem das etapas para não deixar o pedido voltar para trás.
         const etapaAtual = MAPA_ETAPAS[pedido.status];
         if (etapaAtual && novaEtapa.ordem < etapaAtual.ordem) {
           return jsonResponse(
@@ -138,6 +147,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           );
         }
 
+        // Só crio um evento no histórico quando o status realmente muda.
         if (novaEtapa.status !== pedido.status) {
           dadosPedido.status = novaEtapa.status;
           dadosRastreamento = {
@@ -157,6 +167,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
     }
 
+    // A transação salva tudo junto. Se uma parte falhar, as outras também são desfeitas.
     await getPrisma().$transaction(async (tx) => {
       if (Object.keys(dadosPedido).length > 0) {
         await tx.pedido.update({
@@ -182,6 +193,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
     });
 
+    // Busco de novo para devolver os dados já atualizados e o histórico completo.
     const pedidoAtualizado = await buscarPedidoPorIdentificador(pedido.id);
     return jsonResponse(pedidoAtualizado, 200);
   } catch (error) {
