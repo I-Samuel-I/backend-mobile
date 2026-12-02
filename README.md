@@ -1,6 +1,6 @@
 # ComeAí — Backend Mobile
 
-API em Next.js com App Router, Prisma 7 e PostgreSQL 17, preparada para apresentação no Postman. São quatro CRUDs e 16 operações HTTP: restaurantes, itens do cardápio, clientes e endereços de entrega.
+API em Next.js com App Router, Prisma 7 e PostgreSQL 17, preparada para apresentação no Postman. São 24 combinações de método e URL: 16 operações dos CRUDs de restaurantes, itens, clientes e endereços, mais oito de pedidos e rastreamento recebidas de outro integrante. Duas das novas rotas são aliases de rastreamento.
 
 ## Executar
 
@@ -47,9 +47,9 @@ npm run db:down
 
 1. Com o Next e o PostgreSQL em execução, importe [postman/ComeAi.postman_collection.json](postman/ComeAi.postman_collection.json) no Postman.
 2. A variável da coleção `baseUrl` já contém `http://localhost:3000/api`.
-3. Execute as requisições de **01 a 16**, individualmente ou pelo Collection Runner.
+3. Execute as requisições de **01 a 24**, individualmente ou pelo Collection Runner.
 4. Os cadastros salvam automaticamente `restauranteId`, `itemId`, `clienteId` e `enderecoId` para as próximas requisições. O e-mail do cliente é gerado a cada apresentação.
-5. As exclusões finais removem os registros criados pela própria sequência. Para repetir, comece novamente pelo cadastro de cada grupo.
+5. Nos grupos 01 a 16, as exclusões finais removem os registros criados pela própria sequência. O grupo 17 a 24 termina com o pedido entregue, mantido no histórico, pois não existe DELETE de pedido. Para repetir, comece pelo cadastro de cada grupo.
 
 A coleção verifica os status HTTP e os principais resultados. Para executar o mesmo arquivo pelo terminal, com a API ligada:
 
@@ -83,6 +83,14 @@ npm run test:postman -- --env-var baseUrl=http://localhost:3001/api
 | POST | `/api/clientes/:clienteId/enderecos` | Cadastrar endereço |
 | PATCH | `/api/clientes/:clienteId/enderecos/:id` | Atualizar endereço |
 | DELETE | `/api/clientes/:clienteId/enderecos/:id` | Excluir endereço |
+| GET | `/api/pedidos` | Listar pedidos com filtros por status e cliente |
+| POST | `/api/pedidos` | Criar pedido, itens e rastreamento |
+| GET | `/api/pedidos/:id` | Consultar pedido |
+| PATCH | `/api/pedidos/:id` | Atualizar status/pagamento ou cancelar |
+| GET | `/api/pedidos/:id/rastreamento` | Consultar acompanhamento |
+| PATCH | `/api/pedidos/:id/rastreamento` | Atualizar acompanhamento |
+| GET | `/api/rastreamento/:pedidoId` | Alias da consulta de rastreamento |
+| PATCH | `/api/rastreamento/:pedidoId` | Alias da atualização de rastreamento |
 
 Os IDs são números retornados pelo cadastro. Não use números fixos para registros novos.
 
@@ -106,6 +114,8 @@ Restaurante com itens e cliente com endereços não podem ser excluídos antes d
 
 O campo `imagem` armazena uma chave textual opcional do catálogo original. O backend não hospeda arquivos de imagem. A API segue o escopo dos CRUDs, sem autenticação.
 
+Pedidos preservam o contrato recebido: retornam objetos com itens e rastreamento; a listagem usa `{ total_registros, pedidos }`. O rastreamento retorna etapas, eventos, localização, previsão e resumo do pedido. Os valores de pedidos são em **reais**, calculados por catálogo de referência, taxa e cupons do integrante; os itens do CRUD anterior usam **centavos**. Identificadores de cliente/restaurante/endereço/item nos pedidos são referências textuais, sem validação contra os outros CRUDs. Veja os detalhes e as adaptações em [docs/pedidos-rastreamento.md](docs/pedidos-rastreamento.md).
+
 ## Arquivos
 
 ```text
@@ -113,20 +123,25 @@ src/
   app/api/
     restaurantes/             # Restaurantes e itens: oito operações
     clientes/                 # Clientes e endereços: oito operações
+    pedidos/                  # Pedidos e rastreamento principal
+    rastreamento/             # Dois aliases recebidos
   lib/
     prisma.ts                 # Instância Prisma e conexão PostgreSQL
     validacao.ts              # Schemas Zod para cadastro e atualização
     http.ts                   # IDs, leitura de JSON e erros do banco
     ambiente.ts               # Ambiente do Prisma CLI e do seed
+    regrasPedido.ts           # Preços, cupons, etapas e formatação recebidos
+    rastreamento.ts           # Busca, histórico e atualização recebidos
+    cors.ts                   # JSON e OPTIONS das novas rotas
 prisma/
-  schema.prisma               # Quatro modelos e relacionamentos
+  schema.prisma               # Oito modelos e relacionamentos
   migrations/                 # Histórico SQL
   seed.ts                     # Dados iniciais do catálogo
 postman/
   ComeAi.postman_collection.json
 ```
 
-Os detalhes das rotas originais ficam em [docs/integracao-api.md](docs/integracao-api.md). A explicação dos novos CRUDs fica em [docs/clientes-enderecos.md](docs/clientes-enderecos.md).
+Os detalhes das rotas originais ficam em [docs/integracao-api.md](docs/integracao-api.md). A explicação dos novos CRUDs fica em [docs/clientes-enderecos.md](docs/clientes-enderecos.md). Pedidos e rastreamento estão explicados em [docs/pedidos-rastreamento.md](docs/pedidos-rastreamento.md).
 
 ## Verificar
 

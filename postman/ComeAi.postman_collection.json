@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "ComeAí - 16 operações CRUD",
-    "description": "API Next.js, Prisma 7 e PostgreSQL 17. Execute as 16 requisições em ordem no Postman ou no Collection Runner. Cadastros armazenam os IDs automaticamente. As exclusões usam esses IDs e removem os registros criados para a apresentação. Altere baseUrl para trocar o endereço da API.",
+    "name": "ComeAí - 24 operações HTTP",
+    "description": "Backend Next.js, Prisma 7 e PostgreSQL 17. Execute as requisições 01 a 24 em ordem. Os quatro CRUDs iniciais removem os próprios registros de apresentação. O grupo de pedidos preserva a lógica recebida: valores em reais, catálogo de referência, cupons e etapas. Pedidos permanecem no histórico, pois não existe DELETE de pedido. As requisições 23 e 24 são aliases das rotas de rastreamento.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -32,6 +32,21 @@
     },
     {
       "key": "emailCliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pedidoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "numeroPedido",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientePedido",
       "value": "",
       "type": "string"
     }
@@ -643,6 +658,302 @@
             "header": [],
             "url": "{{baseUrl}}/clientes/{{clienteId}}",
             "description": "Execute na ordem numérica. Os IDs são preenchidos pelos cadastros anteriores desta coleção."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Pedidos e rastreamento",
+      "item": [
+        {
+          "name": "17 - Cadastrar pedido com itens e rastreamento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"pedidoId\", \"\");",
+                  "pm.collectionVariables.set(\"numeroPedido\", \"\");",
+                  "pm.collectionVariables.set(\"clientePedido\", \"postman-pedido-\" + Date.now() + \"-\" + Math.random().toString(36).slice(2, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const pedido = pm.response.json(); pm.collectionVariables.set(\"pedidoId\", pedido.id); pm.collectionVariables.set(\"numeroPedido\", pedido.numero_pedido); }",
+                  "pm.test(\"Valores calculados no servidor em reais\", function () { const pedido = pm.response.json(); pm.expect(pedido.subtotal).to.equal(95.8); pm.expect(pedido.taxa_entrega).to.equal(5); pm.expect(pedido.desconto).to.equal(5); pm.expect(pedido.total).to.equal(95.8); });",
+                  "pm.test(\"Rastreamento inicial criado\", function () { const pedido = pm.response.json(); pm.expect(pedido.status).to.equal(\"confirmado\"); pm.expect(pedido.rastreamento.progresso_percentual).to.equal(25); pm.expect(pedido.rastreamento.eventos.length).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{clientePedido}}\",\n  \"restaurante_id\": \"pizzaria-do-ze\",\n  \"endereco_id\": \"endereco-apresentacao\",\n  \"forma_pagamento\": \"pix\",\n  \"cupom_codigo\": \"COMEAI5\",\n  \"destino_resumo\": \"Rua das Flores, 123\",\n  \"cidade\": \"Patos - PB\",\n  \"itens\": [\n    {\n      \"item_cardapio_id\": \"calabresa\",\n      \"quantidade\": 2\n    },\n    {\n      \"item_cardapio_id\": \"coca-cola-lata\",\n      \"quantidade\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/pedidos",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "18 - Listar pedidos filtrando pelo cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Pedido cadastrado na listagem\", function () { const dados = pm.response.json(); pm.expect(dados.total_registros).to.equal(1); pm.expect(dados.pedidos[0].id).to.equal(Number(pm.collectionVariables.get(\"pedidoId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos?cliente_id={{clientePedido}}",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "19 - Consultar pedido específico",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Número de pedido e itens retornados\", function () { const dados = pm.response.json(); pm.expect(dados.numero_pedido).to.equal(pm.collectionVariables.get(\"numeroPedido\")); pm.expect(dados.itens.length).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "20 - Atualizar pedido para preparando",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Pedido e rastreamento avançaram juntos\", function () { const dados = pm.response.json(); pm.expect(dados.status).to.equal(\"preparando\"); pm.expect(dados.rastreamento.status_atual).to.equal(\"preparando\"); pm.expect(dados.rastreamento.progresso_percentual).to.equal(50); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"preparando\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "21 - Consultar rastreamento pelo pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Rastreamento em preparo\", function () { const dados = pm.response.json(); pm.expect(dados.status_atual).to.equal(\"preparando\"); pm.expect(dados.eventos.length).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/rastreamento",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "22 - Atualizar rastreamento para em rota",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Em rota com progresso de 75%\", function () { const dados = pm.response.json(); pm.expect(dados.status_atual).to.equal(\"em_rota\"); pm.expect(dados.progresso_percentual).to.equal(75); pm.expect(dados.eventos.length).to.equal(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"em_rota\",\n  \"localizacao_texto\": \"Entregador a caminho do endereço\",\n  \"eta_entregador_texto\": \"5-8 min\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/rastreamento",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "23 - Consultar pelo alias de rastreamento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Alias consulta o mesmo pedido\", function () { const dados = pm.response.json(); pm.expect(dados.pedido_id).to.equal(Number(pm.collectionVariables.get(\"pedidoId\"))); pm.expect(dados.status_atual).to.equal(\"em_rota\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rastreamento/{{pedidoId}}",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
+          }
+        },
+        {
+          "name": "24 - Concluir entrega pelo alias de rastreamento",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^[1-9]\\d*$/.test(String(pm.collectionVariables.get(\"pedidoId\") || \"\"))) throw new Error(\"Execute o cadastro de pedido (17) antes desta requisição.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Entrega concluída e histórico preservado\", function () { const dados = pm.response.json(); pm.expect(dados.status_atual).to.equal(\"entregue\"); pm.expect(dados.progresso_percentual).to.equal(100); pm.expect(dados.eventos.length).to.equal(4); pm.expect(dados.etapas.every(function (etapa) { return etapa.concluida; })).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"entregue\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/rastreamento/{{pedidoId}}",
+            "description": "Execute o grupo de pedidos de 17 a 24. O cadastro salva pedidoId e numeroPedido. Este pedido permanece no histórico após a entrega."
           }
         }
       ]

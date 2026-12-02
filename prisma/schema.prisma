@@ -57,3 +57,76 @@ model Endereco {
 
   @@index([clienteId])
 }
+
+model Pedido {
+  id              Int      @id @default(autoincrement())
+  numero_pedido   String   @unique
+  codigo_entrega  String
+  cliente_id      String
+  restaurante_id  String
+  endereco_id     String
+  forma_pagamento String
+  cupom_codigo    String?
+  subtotal        Float
+  taxa_entrega    Float
+  desconto        Float
+  total           Float
+  status          String   @default("confirmado")
+  criado_em       DateTime @default(now())
+  atualizado_em   DateTime @updatedAt
+
+  itens        ItemPedido[]
+  rastreamento Rastreamento?
+
+  @@map("pedidos")
+}
+
+model ItemPedido {
+  id               Int     @id @default(autoincrement())
+  pedido_id        Int
+  item_cardapio_id String
+  nome_item        String
+  quantidade       Int
+  preco_unitario   Float
+  subtotal_item    Float
+  observacao       String?
+
+  pedido Pedido @relation(fields: [pedido_id], references: [id], onDelete: Cascade)
+
+  @@map("itens_pedido")
+}
+
+model Rastreamento {
+  id                   Int      @id @default(autoincrement())
+  pedido_id            Int      @unique
+  status_atual         String   @default("confirmado")
+  status_label         String   @default("Pedido Confirmado")
+  pontualidade         String   @default("No horário")
+  progresso_percentual Int      @default(25)
+  previsao_entrega     String
+  tempo_restante       String
+  origem_nome          String
+  destino_resumo       String
+  localizacao_texto    String
+  cidade               String   @default("Catolé do Rocha - PB")
+  eta_entregador_texto String
+  atualizado_em        DateTime @updatedAt
+
+  pedido  Pedido               @relation(fields: [pedido_id], references: [id], onDelete: Cascade)
+  eventos RastreamentoEvento[]
+
+  @@map("rastreamentos")
+}
+
+model RastreamentoEvento {
+  id              Int      @id @default(autoincrement())
+  rastreamento_id Int
+  status          String
+  titulo          String
+  descricao       String?
+  registrado_em   DateTime @default(now())
+
+  rastreamento Rastreamento @relation(fields: [rastreamento_id], references: [id], onDelete: Cascade)
+
+  @@map("rastreamento_eventos")
+}
